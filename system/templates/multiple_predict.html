@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiple Prediction - Molecular Parameter Prediction System</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/smiles-drawer@1.2.0/dist/smiles-drawer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.0/font/bootstrap-icons.css">
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f9fa;
+            overflow-x: hidden;
+        }
+
+        .main-container {
+            min-height: 100%;
+            width: 100%;
+            display: flex;
+        }
+
+        /* Navigation bar styles */
+        .sidebar {
+            width: 250px;
+            background-color: #343a40;
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            height: 100%;
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid #495057;
+        }
+
+        .nav-link {
+            color: #adb5bd;
+            padding: 10px 20px;
+            transition: all 0.3s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: white;
+            background-color: #495057;
+        }
+
+        .content {
+            flex: 1;
+            padding: 30px;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+
+        .header-section {
+            display: flex;
+            align-items: center;
+            margin-bottom: 40px;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+
+        .title-container {
+            flex: 1;
+            text-align: center;
+        }
+
+        h1 {
+            color: #0d6efd;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .card {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0d6efd, #0a58ca);
+            border: none;
+            box-shadow: 0 5px 15px rgba(13, 110, 253, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0a58ca, #084298);
+            box-shadow: 0 8px 20px rgba(13, 110, 253, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .molecule-display {
+            height: 120px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-top: 5px;
+            padding: 5px;
+            background-color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 30px auto;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .debug-panel {
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+
+
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            background-color: white;
+            margin-top: 40px;
+            box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.05);
+            position: relative;
+            left: 0;
+            width: 100%;
+            margin-left: 0;
+        }
+
+        .footer p {
+            margin: 0 auto;
+            width: calc(100vw - 250px);
+            position: relative;
+            left: 125px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 30px 0;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+            padding: 20px;
+            background-color: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container canvas {
+            max-width: 100% !important;
+            max-height: 100% !important;
+            height: 360px !important;
+        }
+
+        .chart-title {
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .parameter-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .badge-alpha {
+            background-color: #0d6efd;
+        }
+
+        .badge-beta {
+            background-color: #198754;
+        }
+
+        .badge-pi-star {
+            background-color: #dc3545;
+        }
+
+        .input-group-text {
+            min-width: 120px;
+            justify-content: center;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .case-name {
+            background-color: #f8f9fa;
+            padding: 8px 15px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            border-left: 5px solid #0d6efd;
+        }
+
+        .btn-toggle-view {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <!-- Navigation bar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h3>Molecular Parameter Prediction System</h3>
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link" href="/">Home</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/introduction">Background Introduction</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/cases">Case Analysis</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/predict">Single Prediction</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link active" href="/multi-predict">Multiple Prediction</a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Content area -->
+    <div class="content">
+        <div class="header-section">
+            <div class="title-container">
+                <h1>Multiple Parameter Prediction for Ionic Liquids</h1>
+                <p class="lead">Enter SMILES structures and temperatures for five groups of ionic liquids, batch predict and compare their Kamlet-Taft solvent parameters</p>
+            </div>
+        </div>
+
+        <!-- Input form area -->
+        <div class="card">
+            <div class="card-body">
+                <h4 class="card-title mb-4"><i class="bi bi-input-cursor-text me-2"></i>Batch Input</h4>
+
+                <!-- Case 1 -->
+                <div class="case-input mb-4">
+                    <div class="case-name">Case 1</div>
+                    <div class="row">
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Cation</span>
+                                <input type="text" class="form-control cation-input" id="cation-1"
+                                       placeholder="e.g.: C[N+](C)(C)C" value="C[N+](C)(C)C">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('cation-1').value, 'cation-display-1')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="cation-display-1" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Anion</span>
+                                <input type="text" class="form-control anion-input" id="anion-1" placeholder="e.g.: F"
+                                       value="F">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('anion-1').value, 'anion-display-1')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="anion-display-1" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Temperature (℃)</span>
+                                <input type="number" class="form-control temp-input" id="temp-1" value="80" min="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Case 2 -->
+                <div class="case-input mb-4">
+                    <div class="case-name">Case 2</div>
+                    <div class="row">
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Cation</span>
+                                <input type="text" class="form-control cation-input" id="cation-2"
+                                       placeholder="e.g.: CCCC[N+](C)(C)C" value="CCCC[N+](C)(C)C">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('cation-2').value, 'cation-display-2')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="cation-display-2" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Anion</span>
+                                <input type="text" class="form-control anion-input" id="anion-2" placeholder="e.g.: Cl"
+                                       value="Cl">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('anion-2').value, 'anion-display-2')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="anion-display-2" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Temperature (℃)</span>
+                                <input type="number" class="form-control temp-input" id="temp-2" value="80" min="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Case 3 -->
+                <div class="case-input mb-4">
+                    <div class="case-name">Case 3</div>
+                    <div class="row">
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Cation</span>
+                                <input type="text" class="form-control cation-input" id="cation-3"
+                                       placeholder="e.g.: c1cc[n+](C)cc1" value="c1cc[n+](C)cc1">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('cation-3').value, 'cation-display-3')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="cation-display-3" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Anion</span>
+                                <input type="text" class="form-control anion-input" id="anion-3" placeholder="e.g.: Br"
+                                       value="Br">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('anion-3').value, 'anion-display-3')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="anion-display-3" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Temperature (℃)</span>
+                                <input type="number" class="form-control temp-input" id="temp-3" value="80" min="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Case 4 -->
+                <div class="case-input mb-4">
+                    <div class="case-name">Case 4</div>
+                    <div class="row">
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Cation</span>
+                                <input type="text" class="form-control cation-input" id="cation-4"
+                                       placeholder="e.g.: C[N+]1(C)CCCC1" value="C[N+]1(C)CCCC1">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('cation-4').value, 'cation-display-4')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="cation-display-4" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Anion</span>
+                                <input type="text" class="form-control anion-input" id="anion-4" placeholder="e.g.: I"
+                                       value="I">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('anion-4').value, 'anion-display-4')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="anion-display-4" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Temperature (℃)</span>
+                                <input type="number" class="form-control temp-input" id="temp-4" value="80" min="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Case 5 -->
+                <div class="case-input mb-4">
+                    <div class="case-name">Case 5</div>
+                    <div class="row">
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Cation</span>
+                                <input type="text" class="form-control cation-input" id="cation-5"
+                                       placeholder="e.g.: CCC[NH3+]" value="CCC[NH3+]">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('cation-5').value, 'cation-display-5')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="cation-display-5" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Anion</span>
+                                <input type="text" class="form-control anion-input" id="anion-5"
+                                       placeholder="e.g.: N(S(=O)(=O)C(F)(F)F)(S(=O)(=O)C(F)(F)F)"
+                                       value="O=S(=O)([O-])C(F)(F)F">
+                                <button class="btn btn-outline-secondary"
+                                        onclick="displayMolecule(document.getElementById('anion-5').value, 'anion-display-5')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="anion-display-5" class="molecule-display"></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="input-group mb-2">
+                                <span class="input-group-text">Temperature (℃)</span>
+                                <input type="number" class="form-control temp-input" id="temp-5" value="80" min="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 mt-4">
+                    <button class="btn btn-primary btn-lg" onclick="predictAll()">
+                        <i class="bi bi-play-circle me-2"></i>Batch Predict Parameters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div class="loader" id="loader"></div>
+
+        <!-- Results display area -->
+        <div id="results-section" class="results-section">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title mb-4"><i class="bi bi-graph-up me-2"></i>Prediction Results Comparison</h4>
+
+                    <div class="btn-group btn-toggle-view mt-2 mb-4">
+                        <button class="btn btn-primary" onclick="showChartView()">Chart View</button>
+                        <button class="btn btn-outline-primary" onclick="showTableView()">Table View</button>
+                    </div>
+
+                    <!-- Chart view -->
+                    <div id="chart-view">
+                        <!-- Bar chart -->
+                        <h5 class="chart-title mt-4">Bar Chart for Parameter Comparison</h5>
+                        <div class="chart-container">
+                            <canvas id="barChart"></canvas>
+                        </div>
+
+                        <!-- Line chart -->
+                        <h5 class="chart-title mt-4">Line Chart for Parameter Trends</h5>
+                        <div class="chart-container">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Table view -->
+                    <div id="table-view" style="display:none;">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                <tr>
+                                    <th>Case</th>
+                                    <th>Cation</th>
+                                    <th>Anion</th>
+                                    <th>Temperature (℃)</th>
+                                    <th>α Value</th>
+                                    <th>β Value</th>
+                                    <th>π* Value</th>
+                                </tr>
+                                </thead>
+                                <tbody id="results-table-body">
+                                <!-- Results will be dynamically generated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h4 class="card-title mb-3"><i class="bi bi-lightbulb me-2"></i>Analysis Suggestions</h4>
+                    <div id="analysis-suggestions">
+                        <p>By analyzing the Kamlet-Taft parameters of these ionic liquids, we can draw the following conclusions:</p>
+                        <ul id="analysis-list">
+                            <!-- Analysis results will be dynamically generated here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Debug panel -->
+        <div class="debug-panel" id="debug-panel">
+            <strong>Debug Log:</strong><br>
+        </div>
+
+        <div class="footer">
+            <p>© 2026 Molecular Parameter Prediction System | Ionic Liquid Solvent Parameter Prediction Tool Based on Machine Learning</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global variables
+    let drawer = null;
+    let barChart = null;
+    let lineChart = null;
+    let predictionResults = [];
+
+    // Color definitions
+    const caseColors = [
+        'rgba(54, 162, 235, 0.8)',   // Blue
+        'rgba(255, 99, 132, 0.8)',    // Red
+        'rgba(75, 192, 192, 0.8)',    // Green
+        'rgba(255, 159, 64, 0.8)',    // Orange
+        'rgba(153, 102, 255, 0.8)'    // Purple
+    ];
+
+    const parameterColors = {
+        alpha: 'rgba(13, 110, 253, 0.7)',  // Blue
+        beta: 'rgba(25, 135, 84, 0.7)',    // Green
+        piStar: 'rgba(220, 53, 69, 0.7)'   // Red
+    };
+
+    // Page load initialization
+    window.onload = function () {
+        debug("Page load completed");
+
+        // Initialize SmilesDrawer
+        drawer = new SmilesDrawer.Drawer({
+            width: 150,
+            height: 100,
+            bondThickness: 1.5,
+            atomVisualization: 'default'
+        });
+
+        // Highlight current navigation item
+        document.querySelectorAll('.nav-link').forEach(link => {
+            if (link.getAttribute('href') === window.location.pathname) {
+                link.classList.add('active');
+            }
+        });
+
+        // Display all default molecular structures
+        for (let i = 1; i <= 5; i++) {
+            const cationSmiles = document.getElementById`cation-${i}`).value;
+            const anionSmiles = document.getElementById`anion-${i}`).value;
+            displayMolecule(cationSmiles, `cation-display-${i}`);
+            displayMolecule(anionSmiles, `anion-display-${i}`);
+        }
+    };
+
+    // Display molecular structure
+    function displayMolecule(smiles, elementId) {
+        if (!smiles) {
+            document.getElementById(elementId).innerHTML = '<div class="text-center text-muted">Please enter SMILES structure</div>';
+            return;
+        }
+
+        try {
+            // Create canvas
+            const displayElement = document.getElementById(elementId);
+            displayElement.innerHTML = '';
+
+            const canvas = document.createElement('canvas');
+            displayElement.appendChild(canvas);
+
+            // Use SmilesDrawer to draw molecule
+            SmilesDrawer.parse(smiles, function (tree) {
+                try {
+                    drawer.draw(tree, canvas, "light", false);
+                } catch (error) {
+                    displayElement.innerHTML = `<div class="text-center text-danger">Unable to draw structure</div>`;
+                    debug`Drawing error: ${error.message}`);
+                }
+            }, function (error) {
+                displayElement.innerHTML = `<div class="text-center text-danger">Invalid SMILES structure</div>`;
+                debug`Invalid SMILES: ${smiles}`);
+            });
+        } catch (error) {
+            document.getElementById(elementId).innerHTML = `<div class="text-center text-danger">Error: ${error.message}</div>`;
+            debug`Error displaying molecule: ${error.message}`);
+        }
+    }
+
+    // Batch prediction
+    async function predictAll() {
+        // Collect all inputs
+        const predictions = [];
+        let hasError = false;
+
+        for (let i = 1; i <= 5; i++) {
+            const cation = document.getElementById`cation-${i}`).value;
+            const anion = document.getElementById`anion-${i}`).value;
+            const temperature = parseFloat(document.getElementById`temp-${i}`).value);
+
+            if (!cation || !anion) {
+                alert`Please enter complete anion and cation SMILES structures for Case ${i}`);
+                hasError = true;
+                break;
+            }
+
+            if (isNaN(temperature) || temperature <= 0) {
+                alert`Please enter a valid temperature value for Case ${i}`);
+                hasError = true;
+                break;
+            }
+
+            predictions.push({
+                cation,
+                anion,
+                temperature,
+                caseName: `Case ${i}`
+            });
+        }
+
+        if (hasError) return;
+
+        // Show loading animation
+        document.getElementById('loader').style.display = 'block';
+        debug`Starting batch prediction for ${predictions.length} sets of data`);
+
+        try {
+            // Store results
+            predictionResults = [];
+
+            // Perform predictions one by one
+            for (const pred of predictions) {
+                debug`Predicting: cation=${pred.cation}, anion=${pred.anion}, temperature=${pred.temperature}K`);
+
+                try {
+                    const response = await fetch('/api/predict', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            anion: pred.anion,
+                            cation: pred.cation,
+                            temperature: pred.temperature
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || `Server returned error: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    debug`${pred.caseName} prediction results: α=${result.alpha}, β=${result.beta}, π*=${result.pi_star}`);
+
+                    // Save results
+                    predictionResults.push({
+                        ...pred,
+                        alpha: result.alpha,
+                        beta: result.beta,
+                        piStar: result.pi_star
+                    });
+                } catch (error) {
+                    debug`${pred.caseName} prediction failed: ${error.message}`);
+                    // Continue predicting other cases, but record failure
+                    predictionResults.push({
+                        ...pred,
+                        error: error.message
+                    });
+                }
+            }
+
+            // Display results
+            displayResults();
+
+        } catch (error) {
+            alert`Error during batch prediction process: ${error.message}`);
+            debug`Error during batch prediction process: ${error.message}`);
+        } finally {
+            // Hide loading animation
+            document.getElementById('loader').style.display = 'none';
+        }
+    }
+
+    // Display results
+    function displayResults() {
+        if (predictionResults.length === 0) {
+            alert("No prediction results to display");
+            return;
+        }
+
+        // Show results section
+        document.getElementById('results-section').style.display = 'block';
+
+        // Fill table
+        fillResultsTable();
+
+        // Draw charts
+        initBarChart();
+        initLineChart();
+
+        // Generate analysis suggestions
+        generateAnalysisSuggestions();
+
+        // Scroll to results section
+        document.getElementById('results-section').scrollIntoView({behavior: 'smooth'});
+    }
+
+    // Fill results table
+    function fillResultsTable() {
+        const tableBody = document.getElementById('results-table-body');
+        tableBody.innerHTML = '';
+
+        predictionResults.forEach(result => {
+            const row = document.createElement('tr');
+
+            if (result.error) {
+                // Display error information
+                row.innerHTML =
+`                    <td>${result.caseName}</td>`
+`                    <td>${result.cation}</td>`
+`                    <td>${result.anion}</td>`
+`                    <td>${result.temperature}</td>`
+`                    <td colspan="3" class="text-danger">Prediction failed: ${result.error}</td>`
+`                `;
+            } else {
+                // Display normal results
+                row.innerHTML =
+`                    <td>${result.caseName}</td>`
+`                    <td>${result.cation}</td>`
+`                    <td>${result.anion}</td>`
+`                    <td>${result.temperature}</td>`
+`                    <td>${result.alpha.toFixed(4)}</td>`
+`                    <td>${result.beta.toFixed(4)}</td>`
+`                    <td>${result.piStar.toFixed(4)}</td>`
+`                `;
+            }
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    // Draw bar chart
+    function initBarChart() {
+        try {
+            const ctx = document.getElementById('barChart').getContext('2d');
+
+            // Destroy existing chart (if any)
+            if (barChart) {
+                barChart.destroy();
+            }
+
+            // Filter successful prediction results
+            const validResults = predictionResults.filter(r => !r.error);
+
+            const datasets = validResults.map((item, index) => {
+                return {
+                    label: item.caseName,
+                    data: [item.alpha, item.beta, item.piStar],
+                    backgroundColor: caseColors[index],
+                    borderColor: caseColors[index].replace('0.8', '1'),
+                    borderWidth: 2
+                };
+            });
+
+            barChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['α (Hydrogen Bond Acidity)', 'β (Hydrogen Bond Basicity)', 'π* (Polarity/Polarizability)'],
+                    datasets: datasets
+                },
+                options: {
+                    animation: {
+                        duration: 1000
+                    },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: 0,
+                            max: 1.2,
+                            title: {
+                                display: true,
+                                text: 'Parameter Value',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Kamlet-Taft Parameters',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Kamlet-Taft Parameter Comparison for Different Ionic Liquids',
+                            font: {
+                                size: 18,
+                                weight: 'bold'
+                            }
+                        }
+                    }
+                }
+            });
+
+            debug("Bar chart created successfully");
+        } catch (error) {
+            debug`Error creating bar chart: ${error.message}`);
+            document.querySelector('#barChart').parentElement.innerHTML =
+                    `<div class="alert alert-danger">Chart creation failed: ${error.message}</div>`;
+        }
+    }
+
+    // Draw line chart
+    function initLineChart() {
+        try {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+
+            // Destroy existing chart (if any)
+            if (lineChart) {
+                lineChart.destroy();
+            }
+
+            // Filter successful prediction results
+            const validResults = predictionResults.filter(r => !r.error);
+
+            const labels = validResults.map(item => item.caseName);
+            const alphaData = validResults.map(item => item.alpha);
+            const betaData = validResults.map(item => item.beta);
+            const piStarData = validResults.map(item => item.piStar);
+
+            lineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'α (Hydrogen Bond Acidity)',
+                            data: alphaData,
+                            backgroundColor: parameterColors.alpha,
+                            borderColor: parameterColors.alpha.replace('0.7', '1'),
+                            borderWidth: 3,
+                            tension: 0.4,
+                            pointBackgroundColor: parameterColors.alpha.replace('0.7', '1'),
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'β (Hydrogen Bond Basicity)',
+                            data: betaData,
+                            backgroundColor: parameterColors.beta,
+                            borderColor: parameterColors.beta.replace('0.7', '1'),
+                            borderWidth: 3,
+                            tension: 0.4,
+                            pointBackgroundColor: parameterColors.beta.replace('0.7', '1'),
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'π* (Polarity/Polarizability)',
+                            data: piStarData,
+                            backgroundColor: parameterColors.piStar,
+                            borderColor: parameterColors.piStar.replace('0.7', '1'),
+                            borderWidth: 3,
+                            tension: 0.4,
+                            pointBackgroundColor: parameterColors.piStar.replace('0.7', '1'),
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    animation: {
+                        duration: 1000
+                    },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: 0,
+                            max: 1.2,
+                            title: {
+                                display: true,
+                                text: 'Parameter Value',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Ionic Liquid Cases',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Parameter Trend Comparison',
+                            font: {
+                                size: 18,
+                                weight: 'bold'
+                            }
+                        }
+                    }
+                }
+            });
+
+            debug("Line chart created successfully");
+        } catch (error) {
+            debug`Error creating line chart: ${error.message}`);
+            document.querySelector('#lineChart').parentElement.innerHTML =
+                    `<div class="alert alert-danger">Chart creation failed: ${error.message}</div>`;
+        }
+    }
+
+    // View switching functions
+    function showChartView() {
+        document.getElementById('chart-view').style.display = 'block';
+        document.getElementById('table-view').style.display = 'none';
+        document.querySelector('.btn-toggle-view').children[0].className = 'btn btn-primary';
+        document.querySelector('.btn-toggle-view').children[1].className = 'btn btn-outline-primary';
+
+        // Force redraw charts
+        setTimeout(() => {
+            initBarChart();
+            initLineChart();
+        }, 100);
+    }
+
+    function showTableView() {
+        document.getElementById('chart-view').style.display = 'none';
+        document.getElementById('table-view').style.display = 'block';
+        document.querySelector('.btn-toggle-view').children[0].className = 'btn btn-outline-primary';
+        document.querySelector('.btn-toggle-view').children[1].className = 'btn btn-primary';
+    }
+
+    // Generate analysis suggestions
+    function generateAnalysisSuggestions() {
+        const validResults = predictionResults.filter(r => !r.error);
+        if (validResults.length < 2) {
+            document.getElementById('analysis-list').innerHTML =
+                    '<li>At least two valid results are needed for comparative analysis.</li>';
+            return;
+        }
+
+        const analysisList = document.getElementById('analysis-list');
+        analysisList.innerHTML = '';
+
+        // Find highest and lowest α values
+        const maxAlpha = validResults.reduce((max, item) =>
+                        item.alpha > max.value ? {value: item.alpha, case: item.caseName} : max,
+                {value: -Infinity, case: ''});
+
+        const minAlpha = validResults.reduce((min, item) =>
+                        item.alpha < min.value ? {value: item.alpha, case: item.caseName} : min,
+                {value: Infinity, case: ''});
+
+        // Find highest and lowest β values
+        const maxBeta = validResults.reduce((max, item) =>
+                        item.beta > max.value ? {value: item.beta, case: item.caseName} : max,
+                {value: -Infinity, case: ''});
+
+        const minBeta = validResults.reduce((min, item) =>
+                        item.beta < min.value ? {value: item.beta, case: item.caseName} : min,
+                {value: Infinity, case: ''});
+
+        // Find highest and lowest π* values
+        const maxPiStar = validResults.reduce((max, item) =>
+                        item.piStar > max.value ? {value: item.piStar, case: item.caseName} : max,
+                {value: -Infinity, case: ''});
+
+        const minPiStar = validResults.reduce((min, item) =>
+                        item.piStar < min.value ? {value: item.piStar, case: item.caseName} : min,
+                {value: Infinity, case: ''});
+
+        // Add analysis results
+        const addListItem = (text) => {
+            const li = document.createElement('li');
+            li.innerHTML = text;
+            analysisList.appendChild(li);
+        };
+
+        addListItem`<strong>${maxAlpha.case}</strong> has the highest α value (${maxAlpha.value.toFixed(4)}), indicating the strongest hydrogen bond donor capability.`);
+        addListItem`<strong>${minAlpha.case}</strong> has the lowest α value (${minAlpha.value.toFixed(4)}), indicating the weakest hydrogen bond donor capability.`);
+        addListItem`<strong>${maxBeta.case}</strong> has the highest β value (${maxBeta.value.toFixed(4)}), indicating the strongest hydrogen bond acceptor capability.`);
+        addListItem`<strong>${minBeta.case}</strong> has the lowest β value (${minBeta.value.toFixed(4)}), indicating the weakest hydrogen bond acceptor capability.`);
+        addListItem`<strong>${maxPiStar.case}</strong> has the highest π* value (${maxPiStar.value.toFixed(4)}), indicating the strongest polarity/polarizability characteristics.`);
+
+        // Calculate averages
+        const avgAlpha = validResults.reduce((sum, item) => sum + item.alpha, 0) / validResults.length;
+        const avgBeta = validResults.reduce((sum, item) => sum + item.beta, 0) / validResults.length;
+        const avgPiStar = validResults.reduce((sum, item) => sum + item.piStar, 0) / validResults.length;
+
+        // Add application suggestions
+        addListItem`The average α value of these ionic liquids is ${avgAlpha.toFixed(4)}, average β value is ${avgBeta.toFixed(4)}, average π* value is ${avgPiStar.toFixed(4)}.`);
+
+        if (maxAlpha.value - minAlpha.value > 0.3) {
+            addListItem`The α values of these ionic liquids differ significantly, indicating large differences in their hydrogen bond donor capabilities.`);
+        }
+
+        if (maxBeta.value - minBeta.value > 0.3) {
+            addListItem`The β values of these ionic liquids differ significantly, indicating large differences in their hydrogen bond acceptor capabilities.`);
+        }
+
+        if (maxPiStar.value - minPiStar.value < 0.1) {
+            addListItem`The π* values of these ionic liquids are relatively close, indicating small differences in their polarity/polarizability characteristics.`);
+        }
+
+        // Application recommendation
+        addListItem`<strong>Application Recommendation</strong>: If a solvent with strong hydrogen bond donor characteristics is needed, recommend ${maxAlpha.case}; if a solvent with strong hydrogen bond acceptor characteristics is needed, recommend ${maxBeta.case}; if a high polarity solvent is needed, recommend ${maxPiStar.case}.`);
+    }
+
+    // Debug function
+    function debug(message) {
+        const panel = document.getElementById('debug-panel');
+        const timestamp = new Date().toLocaleTimeString();
+        panel.innerHTML += `[${timestamp}] ${message}<br>`;
+        panel.scrollTop = panel.scrollHeight;
+        // Removed simulated response logic
+    }
+
+
+</script>
+</body>
+</html>
