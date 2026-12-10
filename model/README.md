@@ -1,4 +1,4 @@
-```markdown
+
 # Cellulose Prediction Models (β and β-α)
 
 Machine learning models for predicting cellulose-related parameters (β and β-α) of ionic liquids using Morgan fingerprints and GroupKFold cross-validation.
@@ -7,8 +7,8 @@ Machine learning models for predicting cellulose-related parameters (β and β-�
 
 This repository contains two scripts for training and evaluating regression models:
 
-- **β prediction**: Predicts the β parameter.
-- **β-α prediction**: Predicts the β-α parameter.
+- β prediction: Predicts the β parameter.
+- β-α prediction: Predicts the β-α parameter.
 
 Both scripts use the same pipeline:
 
@@ -21,16 +21,14 @@ Both scripts use the same pipeline:
 
 ## Requirements
 
-```bash
 pip install pandas scikit-learn rdkit-pypi xgboost matplotlib joblib openpyxl
-```
+
 
 ## Data Preparation
 
 Place the following Excel files in the same directory as the scripts:
 
-- `newdata_smiles_beta_processed1210.xlsx` (for β prediction)
-- `newdata_smiles_b-a_1210.xlsx` (for β-α prediction)
+- `data_smiles.xlsx`
 
 Required columns in the Excel files:
 
@@ -39,19 +37,6 @@ Required columns in the Excel files:
 - `Temperature`
 - Target column: `β` or `β-α`
 
-## Usage
-
-### β Prediction
-
-```bash
-python predict_beta.py
-```
-
-### β-α Prediction
-
-```bash
-python predict_beta_alpha.py
-```
 
 ## Outputs
 
@@ -59,13 +44,13 @@ After running the scripts, the following files will be generated in the current 
 
 ### Results
 
-- `beta_groupkfold.xlsx` / `beta_alpha_groupkfold.xlsx`  
-  Cross-validation performance (MSE, R²) for all models and folds
+- `beta.xlsx` / `beta_alpha.xlsx`  
+  Cross-validation performance for all models and folds
 
 ### Plot Data
 
-- `scatter_plot_data_beta_groupkfold.xlsx` / `scatter_plot_data_beta_alpha_groupkfold.xlsx`  
-  True vs predicted values for training and test sets (used for scatter plots)
+- `scatter_plot_data_beta.xlsx` / `scatter_plot_data_beta_alpha.xlsx`  
+  True vs predicted values for training and test sets 
 
 ### Model Weights
 
@@ -78,7 +63,7 @@ Example of loading a saved model:
 
 ```python
 from joblib import load
-model = load('models/Random_Forest_fold_1.joblib')
+model = load('models/Random_Forest.joblib')
 ```
 
 ## Notes
