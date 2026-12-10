@@ -13,7 +13,7 @@ from sklearn.tree import DecisionTreeRegressor
 from joblib import dump
 import os
 
-file_path = 'smiles_beta_alpha.xlsx'
+file_path = 'data_smiles.xlsx'
 df = pd.read_excel(file_path)
 
 df['pair'] = df['[cation]'] + '_' + df['[anion]']
